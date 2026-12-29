@@ -111,7 +111,14 @@
 
   <script>
     (function () {
-      // 선택: 모든 기기에서 자동 연결하려면 아래 객체에 Firebase Config를 넣으세요.
+      // 모든 기기에서 자동 연결하려면 아래 null을 지우고 본인 Firebase Config 객체를 넣으세요.
+      // 예:
+      // const EMBEDDED_FIREBASE_CONFIG = {
+      //   apiKey: "본인_apiKey",
+      //   authDomain: "본인_authDomain",
+      //   databaseURL: "https://본인_프로젝트-default-rtdb.firebaseio.com",
+      //   projectId: "본인_projectId"
+      // };
       const EMBEDDED_FIREBASE_CONFIG = null;
 
       const STORAGE_KEY = "bia_meeting_reservations_v1";
@@ -119,51 +126,12 @@
       const FB_PATH = "bia_meeting_room/reservations";
       const DAY_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
       const TIME_SLOTS = [];
-      for (let h = 8; h < 19; h++) { TIME_SLOTS.push(`${String(h).padStart(2,"0")}:00`, `${String(h).padStart(2,"0")}:30`); }
-
-      let currentRoom = "large";
-      let currentWeekMonday = getMonday(new Date());
-      let selectedSlots = [];
-      let reservations = loadLocal();
-      let activeDetail = null;
-      let cancelArmed = false;
-      let fbRef = null;
-      let fbConnected = false;
-
-      const $ = (id) => document.getElementById(id);
-
-      function getMonday(d) {
-        const x = new Date(d); x.setHours(0,0,0,0);
-        const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day));
-        return x;
-      }
-      function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+      for (let h = 8; h < 19; h++) { TIME_SLOTS.push(`${String(h).padStart(2,"0")}:00`, `${String(h).padStart(2,"0")}:30`); }  let currentRoom = "large"; let currentWeekMonday = getMonday(new Date()); let selectedSlots = []; let reservations = loadLocal(); let activeDetail = null; let cancelArmed = false; let fbRef = null; let fbConnected = false;  const $ = (id) => document.getElementById(id);  function getMonday(d) { const x = new Date(d); x.setHours(0,0,0,0); const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day)); return x; } function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
       function addMins(t, m) {
         const [h, min] = t.split(":").map(Number); const tot = h*60 + min + m;
         return `${String(Math.floor(tot/60)).padStart(2,"0")}:${String(tot%60).padStart(2,"0")}`;
       }
-      function durText(n) { const m = n*30; return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ` ${m%60}분` : ""}` : `${m}분`; }
-      function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-
-      function sampleData() {
-        const m = getMonday(new Date()); const t = new Date(m); t.setDate(m.getDate()+1);
-        return [{ id:"s1", room:"large", date:ymd(t), slots:["10:00","10:30","11:00","11:30"], booker:"김민수 프로", title:"주간 공정 회의" }];
-      }
-      function loadLocal() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || sampleData(); } catch { return sampleData(); }
-      }
-      function saveAll(list) {
-        reservations = list;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
-        if (fbRef) {
-          const obj = {}; list.forEach((r) => { if (r && r.id) obj[r.id] = r; });
-          fbRef.set(obj).catch(() => alert("Firebase 저장 실패: DB 규칙을 확인하세요."));
-        }
-      }
-      function setBadge(ok, text) {
-        fbConnected = ok;
-        $("syncStatusText").textContent = text;
-        $("syncDot").className = `w-2 h-2 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}`;
+      function durText(n) { const m = n*30; return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ` ${m%60}분` : ""}` : `${m}분`; } function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }  function sampleData() { const m = getMonday(new Date()); const t = new Date(m); t.setDate(m.getDate()+1); return [{ id:"s1", room:"large", date:ymd(t), slots:["10:00","10:30","11:00","11:30"], booker:"김민수 프로", title:"주간 공정 회의" }]; } function loadLocal() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) \vert{}\vert{} sampleData(); } catch { return sampleData(); } } function saveAll(list) { reservations = list; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {} if (fbRef) { const obj = {}; list.forEach((r) => { if (r && r.id) obj[r.id] = r; }); fbRef.set(obj).catch(() => alert("Firebase 저장 실패: DB 규칙을 확인하세요.")); } } function setBadge(ok, text) { fbConnected = ok; $("syncStatusText").textContent = text; $("syncDot").className = `w-2 h-2 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}`;
         $("syncStatusBtn").className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${ok ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`;
       }
       function connectFb(cfg) {
@@ -188,11 +156,11 @@
 
       function render() {
         const dates = Array.from({length:7}, (_,i) => { const d = new Date(currentWeekMonday); d.setDate(d.getDate()+i); return d; });
-        $("weekRangeLabel").textContent = `${ymd(dates[0])} ~ ${ymd(dates[6])}`;
+        $("weekRangeLabel").textContent = `${ymd(dates[0])} ~${ymd(dates[6])}`;
         $("roomLargeBtn").className = currentRoom === "large" ? "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600";
         $("roomSmallBtn").className = currentRoom === "small" ? "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600";
 
-        $("calendarHeadRow").innerHTML = `<th class="w-20 py-3 text-xs border-r border-slate-200">시간</th>` + dates.map((d,i) => `<th class="py-2 text-xs border-r border-slate-200">${DAY_NAMES[i]} ${d.getDate()}일</th>`).join("");
+        $("calendarHeadRow").innerHTML = `<th class="w-20 py-3 text-xs border-r border-slate-200">시간</th>` + dates.map((d,i) => `<th class="py-2 text-xs border-r border-slate-200">${DAY_NAMES[i]}${d.getDate()}일</th>`).join("");
         $("calendarBody").innerHTML = TIME_SLOTS.map((t) => {
           const cells = dates.map((d) => {
             const ds = ymd(d); const res = findRes(ds, t);
@@ -211,92 +179,4 @@
           $("selectionBar").classList.remove("hidden");
           const s = selectedSlots.map((x) => x.timeStr).sort();
           $("selectionSummaryText").textContent = `${selectedSlots.length}칸 선택됨 (${durText(selectedSlots.length)})`;
-          $("selectionSubText").textContent = `${currentRoom === "large" ? "대회의실" : "소회의실"} · ${selectedSlots[0].dateStr} ${s[0]}~${addMins(s[s.length-1],30)}`;
-        } else {
-          $("selectionBar").classList.add("hidden");
-        }
-      }
-
-      $("calendarBody").addEventListener("click", (e) => {
-        const td = e.target.closest("td");
-        if (!td) return;
-        if (td.dataset.resId) {
-          const res = reservations.find((r) => r.id === td.dataset.resId);
-          if (!res) return;
-          activeDetail = res; cancelArmed = false;
-          const s = [...res.slots].sort();
-          $("detailBody").innerHTML = `<div><b>회의실:</b> ${res.room === "large" ? "대회의실" : "소회의실"}</div><div><b>회의명:</b> ${esc(res.title)}</div><div><b>예약자:</b> ${esc(res.booker)}</div><div><b>일시:</b> ${res.date} ${s[0]}~${addMins(s[s.length-1],30)}</div>`;
-          $("deleteReservationBtn").textContent = "예약 취소";
-          $("detailModal").classList.remove("hidden"); $("detailModal").classList.add("flex");
-          return;
-        }
-        const { date: dateStr, time: timeStr } = td.dataset;
-        if (!dateStr || !timeStr) return;
-        if (selectedSlots.length && selectedSlots[0].dateStr !== dateStr) selectedSlots = [{ dateStr, timeStr }];
-        else {
-          const i = selectedSlots.findIndex((x) => x.dateStr === dateStr && x.timeStr === timeStr);
-          if (i >= 0) selectedSlots.splice(i, 1); else selectedSlots.push({ dateStr, timeStr });
-        }
-        render();
-      });
-
-      $("openBookingModalBtn").onclick = () => {
-        const s = selectedSlots.map((x) => x.timeStr).sort();
-        $("modalMeta").textContent = `${currentRoom === "large" ? "대회의실" : "소회의실"} · ${selectedSlots[0].dateStr} ${s[0]}~${addMins(s[s.length-1],30)} (${durText(s.length)})`;
-        $("bookerNameInput").value = ""; $("meetingTitleInput").value = "";
-        $("bookingModal").classList.remove("hidden"); $("bookingModal").classList.add("flex");
-      };
-      $("cancelBookingModalBtn").onclick = () => { $("bookingModal").classList.add("hidden"); $("bookingModal").classList.remove("flex"); };
-      $("bookingForm").onsubmit = (e) => {
-        e.preventDefault();
-        const booker = $("bookerNameInput").value.trim(); const title = $("meetingTitleInput").value.trim();
-        if (!booker || !title || !selectedSlots.length) return;
-        const dateStr = selectedSlots[0].dateStr;
-        const slots = selectedSlots.map((x) => x.timeStr).sort();
-        saveAll([...reservations, { id: "r-" + Date.now(), room: currentRoom, date: dateStr, slots, booker, title }]);
-        selectedSlots = [];
-        $("bookingModal").classList.add("hidden"); $("bookingModal").classList.remove("flex");
-        render();
-      };
-      $("detailDoneBtn").onclick = () => { $("detailModal").classList.add("hidden"); $("detailModal").classList.remove("flex"); };
-      $("deleteReservationBtn").onclick = () => {
-        if (!activeDetail) return;
-        if (!cancelArmed) { cancelArmed = true; $("deleteReservationBtn").textContent = "예약 취소 확인"; return; }
-        saveAll(reservations.filter((r) => r.id !== activeDetail.id));
-        $("detailModal").classList.add("hidden"); $("detailModal").classList.remove("flex");
-        render();
-      };
-
-      const openSettings = () => { $("firebaseConfigInput").value = localStorage.getItem(FB_CONFIG_KEY) || ""; $("settingsModal").classList.remove("hidden"); $("settingsModal").classList.add("flex"); };
-      $("openSettingsBtn").onclick = openSettings; $("syncStatusBtn").onclick = openSettings;
-      $("closeSettingsModalBtn").onclick = () => { $("settingsModal").classList.add("hidden"); $("settingsModal").classList.remove("flex"); };
-      $("saveSettingsBtn").onclick = () => {
-        try {
-          const cfg = JSON.parse($("firebaseConfigInput").value.trim());
-          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg, null, 2));
-          connectFb(cfg);
-          $("settingsModal").classList.add("hidden"); $("settingsModal").classList.remove("flex");
-        } catch { alert("JSON 형식이 올바르지 않습니다."); }
-      };
-      $("resetDemoDataBtn").onclick = () => { saveAll(sampleData()); selectedSlots = []; render(); };
-      $("exportCsvBtn").onclick = () => {
-        const rows = [["회의실","날짜","시작","종료","예약자","회의명"], ...reservations.map((r) => { const s=[...r.slots].sort(); return [r.room==="large"?"대회의실":"소회의실",r.date,s[0],addMins(s[s.length-1],30),r.booker,r.title]; })];
-        const blob = new Blob(["\uFEFF" + rows.map((a)=>a.map((v)=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n")], { type:"text/csv;charset=utf-8;" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "회의실_예약현황.csv"; a.click();
-      };
-
-      $("roomLargeBtn").onclick = () => { currentRoom = "large"; selectedSlots = []; render(); };
-      $("roomSmallBtn").onclick = () => { currentRoom = "small"; selectedSlots = []; render(); };
-      $("prevWeekBtn").onclick = () => { currentWeekMonday.setDate(currentWeekMonday.getDate()-7); selectedSlots = []; render(); };
-      $("nextWeekBtn").onclick = () => { currentWeekMonday.setDate(currentWeekMonday.getDate()+7); selectedSlots = []; render(); };
-      $("todayBtn").onclick = () => { currentWeekMonday = getMonday(new Date()); selectedSlots = []; render(); };
-      $("clearSelectionBtn").onclick = () => { selectedSlots = []; render(); };
-
-      window.addEventListener("storage", (e) => { if (!fbConnected && e.key === STORAGE_KEY) { reservations = loadLocal(); render(); } });
-      if (EMBEDDED_FIREBASE_CONFIG) connectFb(EMBEDDED_FIREBASE_CONFIG);
-      else { try { const raw = localStorage.getItem(FB_CONFIG_KEY); if (raw) connectFb(JSON.parse(raw)); } catch {} }
-      render();
-    })();
-  </script>
-</body>
-</html>
+          $("selectionSubText").textContent = `${currentRoom === "large" ? "대회의실" : "소회의실"} · ${selectedSlots[0].dateStr} ${s[0]}~${addMins(s[s.length-1],
