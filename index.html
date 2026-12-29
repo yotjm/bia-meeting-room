@@ -9,119 +9,294 @@
   <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
   <style>
-    * {
-      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }
-
-    body {
-      background-color: #f4f6f9;
-      color: #1e293b;
-    }
-
-    .table-scroll::-webkit-scrollbar {
-      height: 8px;
-      width: 8px;
-    }
-    .table-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
-    }
-    .table-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    .table-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-
-    .slot-selected {
-      background-color: #dbeafe !important;
-      outline: 2px solid #2563eb;
-      outline-offset: -2px;
-      z-index: 5;
-      position: relative;
-    }
-
-    .booked-large {
-      background-color: #eef2ff;
-      border-left: 3px solid #4f46e5;
-      color: #312e81;
-    }
-    .booked-large:hover {
-      background-color: #e0e7ff;
-    }
-
-    .booked-small {
-      background-color: #ecfdf5;
-      border-left: 3px solid #059669;
-      color: #064e3b;
-    }
-    .booked-small:hover {
-      background-color: #d1fae5;
-    }
-
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.25); }
-    }
-    .live-dot {
-      animation: livePulse 2s ease-in-out infinite;
-    }
-
-    @media print {
-      body {
-        background: #ffffff !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-container {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .table-scroll {
-        overflow: visible !important;
-      }
-    }
+    * { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f4f6f9; color: #1e293b; }
+    .slot-selected { background-color: #dbeafe !important; outline: 2px solid #2563eb; outline-offset: -2px; }
+    .booked-large { background-color: #eef2ff; border-left: 3px solid #4f46e5; color: #312e81; }
+    .booked-small { background-color: #ecfdf5; border-left: 3px solid #059669; color: #064e3b; }
+    @media print { .no-print { display: none !important; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-  <!-- Top Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">회의실 실시간 예약 시스템</h1>
-          <p class="text-xs text-slate-500">30분 단위 선택 · 다중 칸 한 번에 예약</p>
-        </div>
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">회의실 실시간 예약 시스템</h1>
+        <p class="text-xs text-slate-500">30분 단위 선택 · 다중 칸 한 번에 예약</p>
       </div>
-
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <button id="syncStatusBtn" type="button" title="실시간 동기화 설정"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 live-dot"></span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="syncStatusBtn" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="syncStatusText">로컬 모드 (Firebase 미연결)</span>
         </button>
+        <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300">엑셀(CSV) 내보내기</button>
+        <button onclick="window.print()" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300">인쇄</button>
+        <button id="openSettingsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">설정</button>
+      </div>
+    </div>
+  </header>
 
-        <button id="exportCsvBtn" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition shadow-sm">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          엑셀(CSV) 내보내기
-        </button>
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 pb-28">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+        <button id="roomLargeBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm">대회의실</button>
+        <button id="roomSmallBtn" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600">소회의실</button>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="prevWeekBtn" type="button" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">◀ 이전 주</button>
+        <button id="todayBtn" type="button" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">이번 주</button>
+        <button id="nextWeekBtn" type="button" class="px-3 py-2 rounded-lg border border-slate-200 text-sm">다음 주 ▶</button>
+        <span id="weekRangeLabel" class="ml-2 text-sm font-bold text-slate-900"></span>
+      </div>
+    </div>
 
-        <button onclick="window.print()" type="button"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition shadow-sm">
-          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+      <table class="w-full min-w-[780px] border-collapse table-fixed">
+        <thead><tr id="calendarHeadRow" class="bg-slate-50 border-b border-slate-200"></tr></thead>
+        <tbody id="calendarBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <div id="selectionBar" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl hidden no-print">
+    <div class="bg-slate-900 text-white rounded-2xl px-5 py-3.5 flex items-center justify-between gap-3 shadow-2xl">
+      <div>
+        <p id="selectionSummaryText" class="text-sm font-semibold"></p>
+        <p id="selectionSubText" class="text-xs text-slate-400"></p>
+      </div>
+      <div class="flex gap-2">
+        <button id="clearSelectionBtn" type="button" class="px-3 py-2 rounded-xl text-xs bg-slate-800">선택 취소</button>
+        <button id="openBookingModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600">예약하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bookingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <form id="bookingForm" class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+      <h2 class="text-lg font-bold">회의실 예약하기</h2>
+      <p id="modalMeta" class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl"></p>
+      <input id="bookerNameInput" type="text" required placeholder="예약자명 (예: 홍길동 프로)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      <input id="meetingTitleInput" type="text" required placeholder="회의명 (예: 주간 공정 회의)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button id="cancelBookingModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm text-slate-600">취소</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">예약 확정</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+      <h2 class="text-lg font-bold">예약 상세 정보</h2>
+      <div id="detailBody" class="text-sm space-y-2 bg-slate-50 p-4 rounded-xl"></div>
+      <div class="flex justify-between">
+        <button id="deleteReservationBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-red-600 bg-red-50">예약 취소</button>
+        <button id="detailDoneBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+      <h2 class="text-lg font-bold">Firebase 실시간 동기화 설정</h2>
+      <textarea id="firebaseConfigInput" rows="7" placeholder='{"apiKey":"...","databaseURL":"https://...firebaseio.com","projectId":"..."}' class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
+      <div class="flex justify-between flex-wrap gap-2">
+        <button id="resetDemoDataBtn" type="button" class="px-3 py-2 rounded-xl text-xs bg-slate-100">샘플 초기화</button>
+        <div class="flex gap-2">
+          <button id="closeSettingsModalBtn" type="button" class="px-3 py-2 rounded-xl text-xs border border-slate-200">닫기</button>
+          <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">저장 및 실시간 연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 선택: 모든 기기에서 자동 연결하려면 아래 객체에 Firebase Config를 넣으세요.
+      const EMBEDDED_FIREBASE_CONFIG = null;
+
+      const STORAGE_KEY = "bia_meeting_reservations_v1";
+      const FB_CONFIG_KEY = "bia_meeting_fb_config_v1";
+      const FB_PATH = "bia_meeting_room/reservations";
+      const DAY_NAMES = ["월", "화", "수", "목", "금", "토", "일"];
+      const TIME_SLOTS = [];
+      for (let h = 8; h < 19; h++) { TIME_SLOTS.push(`${String(h).padStart(2,"0")}:00`, `${String(h).padStart(2,"0")}:30`); }
+
+      let currentRoom = "large";
+      let currentWeekMonday = getMonday(new Date());
+      let selectedSlots = [];
+      let reservations = loadLocal();
+      let activeDetail = null;
+      let cancelArmed = false;
+      let fbRef = null;
+      let fbConnected = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function getMonday(d) {
+        const x = new Date(d); x.setHours(0,0,0,0);
+        const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day));
+        return x;
+      }
+      function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+      function addMins(t, m) {
+        const [h, min] = t.split(":").map(Number); const tot = h*60 + min + m;
+        return `${String(Math.floor(tot/60)).padStart(2,"0")}:${String(tot%60).padStart(2,"0")}`;
+      }
+      function durText(n) { const m = n*30; return m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ` ${m%60}분` : ""}` : `${m}분`; }
+      function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+      function sampleData() {
+        const m = getMonday(new Date()); const t = new Date(m); t.setDate(m.getDate()+1);
+        return [{ id:"s1", room:"large", date:ymd(t), slots:["10:00","10:30","11:00","11:30"], booker:"김민수 프로", title:"주간 공정 회의" }];
+      }
+      function loadLocal() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || sampleData(); } catch { return sampleData(); }
+      }
+      function saveAll(list) {
+        reservations = list;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+        if (fbRef) {
+          const obj = {}; list.forEach((r) => { if (r && r.id) obj[r.id] = r; });
+          fbRef.set(obj).catch(() => alert("Firebase 저장 실패: DB 규칙을 확인하세요."));
+        }
+      }
+      function setBadge(ok, text) {
+        fbConnected = ok;
+        $("syncStatusText").textContent = text;
+        $("syncDot").className = `w-2 h-2 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}`;
+        $("syncStatusBtn").className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${ok ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`;
+      }
+      function connectFb(cfg) {
+        if (!cfg || !cfg.databaseURL || !window.firebase) return;
+        try {
+          if (fbRef) fbRef.off();
+          const app = firebase.apps.find((a) => a.name === "bia-room") || firebase.initializeApp(cfg, "bia-room");
+          fbRef = app.database().ref(FB_PATH);
+          setBadge(true, "Firebase 실시간 연결됨");
+          fbRef.on("value", (snap) => {
+            const v = snap.val();
+            reservations = !v ? [] : Array.isArray(v) ? v.filter(Boolean) : Object.values(v).filter(Boolean);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reservations)); } catch {}
+            render();
+          }, () => setBadge(false, "Firebase 읽기 오류"));
+        } catch { setBadge(false, "Firebase 설정 오류"); }
+      }
+
+      function findRes(dateStr, timeStr) {
+        return reservations.find((r) => r && r.room === currentRoom && r.date === dateStr && Array.isArray(r.slots) && r.slots.includes(timeStr));
+      }
+
+      function render() {
+        const dates = Array.from({length:7}, (_,i) => { const d = new Date(currentWeekMonday); d.setDate(d.getDate()+i); return d; });
+        $("weekRangeLabel").textContent = `${ymd(dates[0])} ~ ${ymd(dates[6])}`;
+        $("roomLargeBtn").className = currentRoom === "large" ? "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600";
+        $("roomSmallBtn").className = currentRoom === "small" ? "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600";
+
+        $("calendarHeadRow").innerHTML = `<th class="w-20 py-3 text-xs border-r border-slate-200">시간</th>` + dates.map((d,i) => `<th class="py-2 text-xs border-r border-slate-200">${DAY_NAMES[i]} ${d.getDate()}일</th>`).join("");
+        $("calendarBody").innerHTML = TIME_SLOTS.map((t) => {
+          const cells = dates.map((d) => {
+            const ds = ymd(d); const res = findRes(ds, t);
+            if (res) {
+              const s = [...res.slots].sort(); const first = s[0] === t;
+              const cls = currentRoom === "large" ? "booked-large" : "booked-small";
+              return `<td data-res-id="${esc(res.id)}" class="h-10 px-1.5 border-r border-b border-slate-200 cursor-pointer ${cls}">${first ? `<div class="truncate text-xs font-bold">${esc(res.title)}</div><div class="truncate text-[10px]">${esc(res.booker)} · ${s[0]}~${addMins(s[s.length-1],30)}</div>` : ""}</td>`;
+            }
+            const sel = selectedSlots.some((x) => x.dateStr === ds && x.timeStr === t);
+            return `<td data-date="${ds}" data-time="${t}" class="h-10 px-1 border-r border-b border-slate-200 cursor-pointer ${sel ? "slot-selected" : "bg-white hover:bg-slate-50"}"></td>`;
+          }).join("");
+          return `<tr><td class="py-2 text-xs text-center border-r border-b border-slate-200 font-medium">${t}</td>${cells}</tr>`;
+        }).join("");
+
+        if (selectedSlots.length) {
+          $("selectionBar").classList.remove("hidden");
+          const s = selectedSlots.map((x) => x.timeStr).sort();
+          $("selectionSummaryText").textContent = `${selectedSlots.length}칸 선택됨 (${durText(selectedSlots.length)})`;
+          $("selectionSubText").textContent = `${currentRoom === "large" ? "대회의실" : "소회의실"} · ${selectedSlots[0].dateStr} ${s[0]}~${addMins(s[s.length-1],30)}`;
+        } else {
+          $("selectionBar").classList.add("hidden");
+        }
+      }
+
+      $("calendarBody").addEventListener("click", (e) => {
+        const td = e.target.closest("td");
+        if (!td) return;
+        if (td.dataset.resId) {
+          const res = reservations.find((r) => r.id === td.dataset.resId);
+          if (!res) return;
+          activeDetail = res; cancelArmed = false;
+          const s = [...res.slots].sort();
+          $("detailBody").innerHTML = `<div><b>회의실:</b> ${res.room === "large" ? "대회의실" : "소회의실"}</div><div><b>회의명:</b> ${esc(res.title)}</div><div><b>예약자:</b> ${esc(res.booker)}</div><div><b>일시:</b> ${res.date} ${s[0]}~${addMins(s[s.length-1],30)}</div>`;
+          $("deleteReservationBtn").textContent = "예약 취소";
+          $("detailModal").classList.remove("hidden"); $("detailModal").classList.add("flex");
+          return;
+        }
+        const { date: dateStr, time: timeStr } = td.dataset;
+        if (!dateStr || !timeStr) return;
+        if (selectedSlots.length && selectedSlots[0].dateStr !== dateStr) selectedSlots = [{ dateStr, timeStr }];
+        else {
+          const i = selectedSlots.findIndex((x) => x.dateStr === dateStr && x.timeStr === timeStr);
+          if (i >= 0) selectedSlots.splice(i, 1); else selectedSlots.push({ dateStr, timeStr });
+        }
+        render();
+      });
+
+      $("openBookingModalBtn").onclick = () => {
+        const s = selectedSlots.map((x) => x.timeStr).sort();
+        $("modalMeta").textContent = `${currentRoom === "large" ? "대회의실" : "소회의실"} · ${selectedSlots[0].dateStr} ${s[0]}~${addMins(s[s.length-1],30)} (${durText(s.length)})`;
+        $("bookerNameInput").value = ""; $("meetingTitleInput").value = "";
+        $("bookingModal").classList.remove("hidden"); $("bookingModal").classList.add("flex");
+      };
+      $("cancelBookingModalBtn").onclick = () => { $("bookingModal").classList.add("hidden"); $("bookingModal").classList.remove("flex"); };
+      $("bookingForm").onsubmit = (e) => {
+        e.preventDefault();
+        const booker = $("bookerNameInput").value.trim(); const title = $("meetingTitleInput").value.trim();
+        if (!booker || !title || !selectedSlots.length) return;
+        const dateStr = selectedSlots[0].dateStr;
+        const slots = selectedSlots.map((x) => x.timeStr).sort();
+        saveAll([...reservations, { id: "r-" + Date.now(), room: currentRoom, date: dateStr, slots, booker, title }]);
+        selectedSlots = [];
+        $("bookingModal").classList.add("hidden"); $("bookingModal").classList.remove("flex");
+        render();
+      };
+      $("detailDoneBtn").onclick = () => { $("detailModal").classList.add("hidden"); $("detailModal").classList.remove("flex"); };
+      $("deleteReservationBtn").onclick = () => {
+        if (!activeDetail) return;
+        if (!cancelArmed) { cancelArmed = true; $("deleteReservationBtn").textContent = "예약 취소 확인"; return; }
+        saveAll(reservations.filter((r) => r.id !== activeDetail.id));
+        $("detailModal").classList.add("hidden"); $("detailModal").classList.remove("flex");
+        render();
+      };
+
+      const openSettings = () => { $("firebaseConfigInput").value = localStorage.getItem(FB_CONFIG_KEY) || ""; $("settingsModal").classList.remove("hidden"); $("settingsModal").classList.add("flex"); };
+      $("openSettingsBtn").onclick = openSettings; $("syncStatusBtn").onclick = openSettings;
+      $("closeSettingsModalBtn").onclick = () => { $("settingsModal").classList.add("hidden"); $("settingsModal").classList.remove("flex"); };
+      $("saveSettingsBtn").onclick = () => {
+        try {
+          const cfg = JSON.parse($("firebaseConfigInput").value.trim());
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg, null, 2));
+          connectFb(cfg);
+          $("settingsModal").classList.add("hidden"); $("settingsModal").classList.remove("flex");
+        } catch { alert("JSON 형식이 올바르지 않습니다."); }
+      };
+      $("resetDemoDataBtn").onclick = () => { saveAll(sampleData()); selectedSlots = []; render(); };
+      $("exportCsvBtn").onclick = () => {
+        const rows = [["회의실","날짜","시작","종료","예약자","회의명"], ...reservations.map((r) => { const s=[...r.slots].sort(); return [r.room==="large"?"대회의실":"소회의실",r.date,s[0],addMins(s[s.length-1],30),r.booker,r.title]; })];
+        const blob = new Blob(["\uFEFF" + rows.map((a)=>a.map((v)=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n")], { type:"text/csv;charset=utf-8;" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "회의실_예약현황.csv"; a.click();
+      };
+
+      $("roomLargeBtn").onclick = () => { currentRoom = "large"; selectedSlots = []; render(); };
+      $("roomSmallBtn").onclick = () => { currentRoom = "small"; selectedSlots = []; render(); };
+      $("prevWeekBtn").onclick = () => { currentWeekMonday.setDate(currentWeekMonday.getDate()-7); selectedSlots = []; render(); };
+      $("nextWeekBtn").onclick = () => { currentWeekMonday.setDate(currentWeekMonday.getDate()+7); selectedSlots = []; render(); };
+      $("todayBtn").onclick = () => { currentWeekMonday = getMonday(new Date()); selectedSlots = []; render(); };
+      $("clearSelectionBtn").onclick = () => { selectedSlots = []; render(); };
+
+      window.addEventListener("storage", (e) => { if (!fbConnected && e.key === STORAGE_KEY) { reservations = loadLocal(); render(); } });
+      if (EMBEDDED_FIREBASE_CONFIG) connectFb(EMBEDDED_FIREBASE_CONFIG);
+      else { try { const raw = localStorage.getItem(FB_CONFIG_KEY); if (raw) connectFb(JSON.parse(raw)); } catch {} }
+      render();
+    })();
+  </script>
+</body>
+</html>
